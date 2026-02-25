@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="uk">
   <head>
     <meta charset="UTF-8" />
@@ -8,6 +8,8 @@
     <link rel="icon" href="./favicon.png" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/uuid/8.3.2/uuid.min.js"></script>
+    <link rel="manifest" href="manifest.json" />
+    <meta name="theme-color" content="#2563eb" />
   </head>
   <body>
     <div class="container">
@@ -107,9 +109,18 @@
         </section>
       </main>
     </div>
-
     <script src="receipt-service.js"></script>
     <script src="receipt-app.js"></script>
     <script src="index.js"></script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker
+            .register("./sw.js")
+            .then(() => console.log("PWA ready"))
+            .catch((err) => console.log("SW error:", err));
+        });
+      }
+    </script>
   </body>
 </html>

@@ -26,49 +26,62 @@ class ReceiptApp {
       resetTemplateBtn: document.getElementById("resetTemplateBtn"),
     };
   }
-  initEventListeners() {
-    this.elements.addServiceBtn.addEventListener("click", () =>
-      this.addService()
-    );
-    this.elements.downloadBtn.addEventListener("click", () =>
-      this.downloadReceipt()
-    );
 
-    // Use 'input' event for real-time updates
-    this.elements.employeeName.addEventListener("input", () =>
-      this.updateEmployeeInfo()
-    );
-    this.elements.employeePhone.addEventListener("input", () =>
-      this.updateEmployeeInfo()
-    );
-    this.elements.customerName.addEventListener("input", () =>
-      this.updateCustomerInfo()
-    );
-    this.elements.customerPhone.addEventListener("input", () =>
-      this.updateCustomerInfo()
-    );
-    this.elements.customerAddress.addEventListener("input", () =>
-      this.updateCustomerInfo()
-    );
-    this.elements.prepaymentName.addEventListener("input", () =>
-      this.updatePrepayment()
-    );
-    this.elements.prepaymentPrice.addEventListener("input", () =>
-      this.updatePrepayment()
-    );
-    this.elements.saveTemplateBtn?.addEventListener("click", () =>
-      this.saveToLocalStorage()
-    );
-    this.elements.loadTemplateBtn?.addEventListener("click", () =>
-      this.loadFromLocalStorage()
-    );
-    this.elements.resetTemplateBtn?.addEventListener("click", () =>
-      this.loadInitialTemplate()
-    );
+  initEventListeners() {
+    if (this.elements.addServiceBtn)
+      this.elements.addServiceBtn.addEventListener("click", () =>
+        this.addService(),
+      );
+    if (this.elements.downloadBtn)
+      this.elements.downloadBtn.addEventListener("click", () =>
+        this.downloadReceipt(),
+      );
+
+    if (this.elements.employeeName)
+      this.elements.employeeName.addEventListener("input", () =>
+        this.updateEmployeeInfo(),
+      );
+    if (this.elements.employeePhone)
+      this.elements.employeePhone.addEventListener("input", () =>
+        this.updateEmployeeInfo(),
+      );
+    if (this.elements.customerName)
+      this.elements.customerName.addEventListener("input", () =>
+        this.updateCustomerInfo(),
+      );
+    if (this.elements.customerPhone)
+      this.elements.customerPhone.addEventListener("input", () =>
+        this.updateCustomerInfo(),
+      );
+    if (this.elements.customerAddress)
+      this.elements.customerAddress.addEventListener("input", () =>
+        this.updateCustomerInfo(),
+      );
+    if (this.elements.prepaymentName)
+      this.elements.prepaymentName.addEventListener("input", () =>
+        this.updatePrepayment(),
+      );
+    if (this.elements.prepaymentPrice)
+      this.elements.prepaymentPrice.addEventListener("input", () =>
+        this.updatePrepayment(),
+      );
+
+    if (this.elements.saveTemplateBtn)
+      this.elements.saveTemplateBtn.addEventListener("click", () =>
+        this.saveToLocalStorage(),
+      );
+    if (this.elements.loadTemplateBtn)
+      this.elements.loadTemplateBtn.addEventListener("click", () =>
+        this.loadFromLocalStorage(),
+      );
+    if (this.elements.resetTemplateBtn)
+      this.elements.resetTemplateBtn.addEventListener("click", () =>
+        this.loadInitialTemplate(),
+      );
   }
 
   setupAutoUpdate() {
-    this.elements.servicesContainer.addEventListener("input", () => {
+    this.elements.servicesContainer?.addEventListener("input", () => {
       this.generateReceipt();
     });
   }
@@ -76,7 +89,7 @@ class ReceiptApp {
   updateEmployeeInfo() {
     this.service.updateEmployeeInfo(
       this.elements.employeeName.value,
-      this.elements.employeePhone.value
+      this.elements.employeePhone.value,
     );
     this.generateReceipt();
   }
@@ -85,7 +98,7 @@ class ReceiptApp {
     this.service.updateCustomerInfo(
       this.elements.customerName.value,
       this.elements.customerPhone.value,
-      this.elements.customerAddress.value
+      this.elements.customerAddress.value,
     );
     this.generateReceipt();
   }
@@ -93,7 +106,7 @@ class ReceiptApp {
   updatePrepayment() {
     this.service.updatePrepayment(
       this.elements.prepaymentName.value,
-      this.elements.prepaymentPrice.value
+      this.elements.prepaymentPrice.value,
     );
     this.generateReceipt();
   }
@@ -104,10 +117,11 @@ class ReceiptApp {
   }
 
   renderServices() {
+    if (!this.elements.servicesContainer) return;
     this.elements.servicesContainer.innerHTML = "";
     this.service.services.forEach((service) => {
       this.elements.servicesContainer.appendChild(
-        this.createServiceElement(service)
+        this.createServiceElement(service),
       );
     });
   }
@@ -117,7 +131,6 @@ class ReceiptApp {
     serviceEl.className = "service-card";
     serviceEl.dataset.id = service.id;
 
-    // Service header
     const header = document.createElement("div");
     header.className = "service-header";
 
@@ -143,15 +156,53 @@ class ReceiptApp {
     header.append(nameInput, removeBtn);
     serviceEl.append(header);
 
-    // Subservices
+    // Підпослуги
     service.subservices.forEach((subservice) => {
       const subEl = document.createElement("div");
       subEl.className = "subservice";
 
-      // Input container
       const inputsContainer = document.createElement("div");
       inputsContainer.className = "subservice-inputs";
 
+      // Checkbox для кількості
+      const qtyCheck = document.createElement("input");
+      qtyCheck.type = "checkbox";
+      qtyCheck.className = "qty-check";
+      qtyCheck.title = "Враховувати кількість";
+      qtyCheck.checked = subservice.useQuantity === true;
+
+      const qtyLabel = document.createElement("label");
+      qtyLabel.className = "qty-label";
+      qtyLabel.textContent = "К-ть";
+      qtyLabel.prepend(qtyCheck); // вставимо чекбокс у лейблу
+
+      // Поле кількості
+      const quantityInput = document.createElement("input");
+      quantityInput.type = "number";
+      quantityInput.value = subservice.quantity || 1;
+      quantityInput.placeholder = "1";
+      quantityInput.className = "qty-input";
+      quantityInput.min = "1";
+      quantityInput.step = "1";
+      quantityInput.disabled = !subservice.useQuantity;
+
+      // Оновлення властивості useQuantity через чекбокс
+      qtyCheck.addEventListener("change", (e) => {
+        subservice.useQuantity = e.target.checked;
+        quantityInput.disabled = !e.target.checked;
+        if (!e.target.checked) {
+          quantityInput.value = 1; // скидаємо на 1
+          subservice.quantity = 1;
+        }
+        this.generateReceipt();
+      });
+
+      quantityInput.addEventListener("input", (e) => {
+        subservice.quantity = parseInt(e.target.value) || 1;
+        this.generateReceipt();
+      });
+
+      // Поле назви
       const nameInput = document.createElement("input");
       nameInput.type = "text";
       nameInput.value = subservice.name;
@@ -161,16 +212,19 @@ class ReceiptApp {
         this.generateReceipt();
       });
 
+      // Поле ціни
       const priceInput = document.createElement("input");
       priceInput.type = "number";
       priceInput.value = subservice.price;
       priceInput.placeholder = "Ціна";
+      priceInput.className = "price-input";
       priceInput.addEventListener("input", (e) => {
         subservice.price = parseFloat(e.target.value) || 0;
         this.generateReceipt();
       });
 
-      inputsContainer.append(nameInput, priceInput);
+      // Збираємо ряд: чекбокс-лейбл, інпут кількості, назва, ціна
+      inputsContainer.append(qtyLabel, quantityInput, nameInput, priceInput);
 
       const removeBtn = document.createElement("button");
       removeBtn.className = "btn btn-danger subservice-delete-btn";
@@ -186,7 +240,6 @@ class ReceiptApp {
       serviceEl.append(subEl);
     });
 
-    // Add subservice button
     const addSubBtn = document.createElement("button");
     addSubBtn.className = "btn";
     addSubBtn.innerHTML = "+ Додати підпослугу";
@@ -240,7 +293,7 @@ class ReceiptApp {
           break;
         case "subservice":
           el.className = "subservice-line";
-          const displayName = line.name.replace(/^\d+\.\d+\s/, "");
+          const displayName = line.name;
           el.innerHTML = `
             <div class="subservice-container">
               <div class="subservice-name-container">
@@ -322,7 +375,7 @@ class ReceiptApp {
   saveToLocalStorage() {
     if (
       confirm(
-        "Ви впевнені, що хочете зберегти поточний шаблон? Це перезапише попереднє збереження."
+        "Ви впевнені, що хочете зберегти поточний шаблон? Це перезапише попереднє збереження.",
       )
     ) {
       const template = {
@@ -333,27 +386,22 @@ class ReceiptApp {
       };
       localStorage.setItem("receiptTemplate", JSON.stringify(template));
 
-      // Show success alert with auto-hide
       const alert = document.createElement("div");
       alert.className = "alert-success";
       alert.textContent = "Шаблон успішно збережено!";
       document.body.appendChild(alert);
-
-      setTimeout(() => {
-        alert.remove();
-      }, 3000);
+      setTimeout(() => alert.remove(), 3000);
     }
   }
 
   loadInitialTemplate() {
     if (
       confirm(
-        "Ви впевнені, що хочете завантажити початковий шаблон? Це видалить поточні дані."
+        "Ви впевнені, що хочете завантажити початковий шаблон? Це видалить поточні дані.",
       )
     ) {
-      this.service = new ReceiptService(); // Reset to initial state
+      this.service = new ReceiptService();
 
-      // Update UI fields
       this.elements.employeeName.value = this.service.employee.name;
       this.elements.employeePhone.value = this.service.employee.phone;
       this.elements.customerName.value = this.service.customer.name;
@@ -365,15 +413,11 @@ class ReceiptApp {
       this.renderServices();
       this.generateReceipt();
 
-      // Show success alert with auto-hide
       const alert = document.createElement("div");
       alert.className = "alert-success";
       alert.textContent = "Початковий шаблон успішно завантажено!";
       document.body.appendChild(alert);
-
-      setTimeout(() => {
-        alert.remove();
-      }, 3000);
+      setTimeout(() => alert.remove(), 3000);
     }
   }
 
@@ -383,17 +427,28 @@ class ReceiptApp {
       const shouldLoad =
         !showConfirmation ||
         confirm(
-          "Ви впевнені, що хочете завантажити збережений шаблон? Це перезапише поточні дані."
+          "Ви впевнені, що хочете завантажити збережений шаблон? Це перезапише поточні дані.",
         );
       if (shouldLoad) {
         try {
           const template = JSON.parse(savedTemplate);
+          // Відновлюємо властивість useQuantity, якщо її немає
+          template.services.forEach((s) => {
+            s.subservices.forEach((sub) => {
+              if (sub.useQuantity === undefined) {
+                // логіка для старих шаблонів: матеріали – true, решта – false
+                sub.useQuantity =
+                  s.name === "Матеріал та розхідники" ? true : false;
+              }
+              if (sub.quantity === undefined) sub.quantity = 1;
+            });
+          });
+
           this.service.services = template.services;
           this.service.employee = template.employee;
           this.service.customer = template.customer;
           this.service.prepayment = template.prepayment;
 
-          // Update UI fields
           this.elements.employeeName.value = this.service.employee.name;
           this.elements.employeePhone.value = this.service.employee.phone;
           this.elements.customerName.value = this.service.customer.name;
@@ -406,40 +461,27 @@ class ReceiptApp {
           this.generateReceipt();
 
           if (showConfirmation) {
-            // Show success alert with auto-hide
             const alert = document.createElement("div");
             alert.className = "alert-success";
             alert.textContent = "Шаблон успішно завантажено!";
             document.body.appendChild(alert);
-
-            setTimeout(() => {
-              alert.remove();
-            }, 3000);
+            setTimeout(() => alert.remove(), 3000);
           }
         } catch (e) {
           console.error("Failed to load template:", e);
-
-          // Show error alert
           const alert = document.createElement("div");
           alert.className = "alert-error";
           alert.textContent = "Помилка завантаження шаблону!";
           document.body.appendChild(alert);
-
-          setTimeout(() => {
-            alert.remove();
-          }, 3000);
+          setTimeout(() => alert.remove(), 3000);
         }
       }
     } else if (showConfirmation) {
-      // Show info alert if no template exists
       const alert = document.createElement("div");
       alert.className = "alert-info";
       alert.textContent = "Збережений шаблон не знайдено!";
       document.body.appendChild(alert);
-
-      setTimeout(() => {
-        alert.remove();
-      }, 3000);
+      setTimeout(() => alert.remove(), 3000);
     }
   }
 }

@@ -23,22 +23,82 @@ class ReceiptService {
         id: uuid.v4(),
         name: "Матеріал та розхідники",
         subservices: [
-          { id: uuid.v4(), name: "Камери", price: "" },
-          { id: uuid.v4(), name: "Розподільчі коробки", price: "" },
-          { id: uuid.v4(), name: "РоЕ сплітери", price: "" },
-          { id: uuid.v4(), name: "Конектори", price: "" },
-          { id: uuid.v4(), name: "Натягувачі", price: "" },
-          { id: uuid.v4(), name: "Крюки", price: "" },
-          { id: uuid.v4(), name: "Хомути", price: "" },
-          { id: uuid.v4(), name: "Кріплення", price: "" },
+          {
+            id: uuid.v4(),
+            name: "Камери",
+            price: "",
+            quantity: 1,
+            useQuantity: true,
+          },
+          {
+            id: uuid.v4(),
+            name: "Розподільчі коробки",
+            price: "",
+            quantity: 1,
+            useQuantity: true,
+          },
+          {
+            id: uuid.v4(),
+            name: "РоЕ сплітери",
+            price: "",
+            quantity: 1,
+            useQuantity: true,
+          },
+          {
+            id: uuid.v4(),
+            name: "Конектори",
+            price: "",
+            quantity: 1,
+            useQuantity: true,
+          },
+          {
+            id: uuid.v4(),
+            name: "Натягувачі",
+            price: "",
+            quantity: 1,
+            useQuantity: true,
+          },
+          {
+            id: uuid.v4(),
+            name: "Крюки",
+            price: "",
+            quantity: 1,
+            useQuantity: true,
+          },
+          {
+            id: uuid.v4(),
+            name: "Хомути",
+            price: "",
+            quantity: 1,
+            useQuantity: true,
+          },
+          {
+            id: uuid.v4(),
+            name: "Кріплення",
+            price: "",
+            quantity: 1,
+            useQuantity: true,
+          },
         ],
       },
       {
         id: uuid.v4(),
         name: "Робота",
         subservices: [
-          { id: uuid.v4(), name: "Монтаж", price: "" },
-          { id: uuid.v4(), name: "Налаштування", price: "" },
+          {
+            id: uuid.v4(),
+            name: "Монтаж",
+            price: "",
+            quantity: 1,
+            useQuantity: false,
+          },
+          {
+            id: uuid.v4(),
+            name: "Налаштування",
+            price: "",
+            quantity: 1,
+            useQuantity: false,
+          },
         ],
       },
     ];
@@ -53,7 +113,9 @@ class ReceiptService {
     const newService = {
       id: uuid.v4(),
       name: "Додаткові послуги",
-      subservices: [{ id: uuid.v4(), name: "", price: "" }],
+      subservices: [
+        { id: uuid.v4(), name: "", price: "", quantity: 1, useQuantity: false },
+      ],
     };
     this.services.push(newService);
     return newService;
@@ -66,7 +128,13 @@ class ReceiptService {
   addSubservice(serviceId) {
     const service = this.services.find((s) => s.id === serviceId);
     if (service) {
-      const newSubservice = { id: uuid.v4(), name: "", price: "" };
+      const newSubservice = {
+        id: uuid.v4(),
+        name: "",
+        price: "",
+        quantity: 1,
+        useQuantity: false,
+      };
       service.subservices.push(newSubservice);
       return newSubservice;
     }
@@ -77,7 +145,7 @@ class ReceiptService {
     const service = this.services.find((s) => s.id === serviceId);
     if (service) {
       service.subservices = service.subservices.filter(
-        (sub) => sub.id !== subserviceId
+        (sub) => sub.id !== subserviceId,
       );
     }
   }
@@ -104,7 +172,7 @@ class ReceiptService {
     lines.push({ type: "id", content: "id: " + uuid.v4().split("-")[0] });
     lines.push({ type: "divider" });
 
-    // Prepayment (always shown)
+    // Prepayment
     lines.push({
       type: "prepayment",
       name: this.prepayment.name,
@@ -122,44 +190,43 @@ class ReceiptService {
       });
 
       service.subservices.forEach((subservice, subIndex) => {
-        const price = subservice.price || 0;
-        total += price;
+        const unitPrice = parseFloat(subservice.price) || 0;
+        const useQty = subservice.useQuantity === true;
+        const quantity = useQty ? parseInt(subservice.quantity) || 1 : 1;
+        const lineTotal = unitPrice * quantity;
+        total += lineTotal;
 
-        if (price !== 0) {
+        if (unitPrice !== 0 && quantity > 0) {
           visibleSubIndex++;
           lines.push({
             type: "subservice",
-            name: `${serviceIndex + 1}.${visibleSubIndex} ${subservice.name}`,
-            price: `${price} грн`,
+            name: subservice.name,
+            price: `${lineTotal} грн`,
             number: `${serviceIndex + 1}.${visibleSubIndex}`,
+            quantity: useQty ? quantity : 1,
+            unitPrice: unitPrice,
           });
         }
       });
     });
 
-    // Prepayment total
-    // const price = parseFloat(this.prepayment.price) || 0;
-    // const finalTotal = total + price;
-
-    const finalTotal = total;
-
-    // Footer
+    // Total
     lines.push({ type: "divider" });
     lines.push({
       type: "total",
       label: "Загальна сума",
-      value: `${finalTotal || 0} грн`,
+      value: `${total || 0} грн`,
     });
     lines.push({ type: "divider" });
 
-    // Employee info
+    // Employee
     lines.push({ type: "text", content: `Виконавець: ${this.employee.name}` });
     lines.push({
       type: "text",
       content: `Телефон виконавця:<br>${this.employee.phone}`,
     });
 
-    // Customer info
+    // Customer
     if (this.customer.name)
       lines.push({ type: "text", content: `Замовник: ${this.customer.name}` });
     if (this.customer.phone)

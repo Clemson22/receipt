@@ -1,6 +1,7 @@
 {
   "name": "Генератор чеків",
   "short_name": "Чеки",
+  "description": "Генератор чеків для послуг",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f3f4f6",

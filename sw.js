@@ -1,60 +1,114 @@
-const CACHE_NAME = "receipt-app-v2"; // збільшуйте версію при змінах
+const CACHE_NAME = "receipt-app-v31"; // збільшуйте версію при змінах
 
-const urlsToCache = [
+const APP_SHELL = [
   "./",
   "./index.html",
   "./style.css",
-  "./receipt-service.js",
-  "./receipt-app.js",
-  "./index.js",
+  "./config.js",
+  "./js/main.js",
+  "./js/app.js",
+  "./js/store.js",
+  "./js/model.js",
+  "./js/utils.js",
+  "./js/ui.js",
+  "./js/catalog-picker.js",
+  "./js/views/auth.js",
+  "./js/views/calculator.js",
+  "./js/views/templates.js",
+  "./js/views/template-builder.js",
+  "./js/views/history.js",
+  "./js/views/catalog.js",
   "./favicon.png",
-  "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js",
-  "https://cdnjs.cloudflare.com/ajax/libs/uuid/8.3.2/uuid.min.js",
+  "./icon-192.png",
+  "./icon-512.png",
+  "./manifest.json",
 ];
+
+const CDN_ASSETS = [
+  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js",
+  "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js",
+];
+
+const CACHEABLE_CDN_HOSTS = new Set([
+  "cdn.jsdelivr.net",
+  "cdnjs.cloudflare.com",
+]);
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(urlsToCache))
+    (async () => {
+      const cache = await caches.open(CACHE_NAME);
+      // Оболочка приложения обязательна; CDN-библиотеки кэшируем best-effort,
+      // чтобы установка SW не падала, если CDN временно недоступен/заблокирован.
+      await cache.addAll(APP_SHELL);
+      await Promise.allSettled(CDN_ASSETS.map((url) => cache.add(url)));
+      await self.skipWaiting();
+    })(),
   );
-  self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames
+    (async () => {
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
           .filter((name) => name !== CACHE_NAME)
-          .map((name) => caches.delete(name))
+          .map((name) => caches.delete(name)),
       );
-    })
+      await self.clients.claim();
+    })(),
   );
-  self.clients.claim();
 });
 
+async function cacheIfPossible(request, response, url) {
+  try {
+    if (!response || response.status !== 200) return;
+    const cacheable =
+      response.type === "basic" ||
+      (response.type === "cors" && CACHEABLE_CDN_HOSTS.has(url.hostname));
+    if (!cacheable) return;
+    const cache = await caches.open(CACHE_NAME);
+    await cache.put(request, response.clone());
+  } catch (error) {
+    /* кэширование не должно ломать загрузку */
+  }
+}
+
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
+  const request = event.request;
+  if (request.method !== "GET") return;
+
+  const url = new URL(request.url);
+  // Не перехоплюємо chrome-extension://, moz-extension://, data: и т.п.
+  if (url.protocol !== "http:" && url.protocol !== "https:") return;
+  // Запити до Supabase (auth, REST, storage) завжди йдуть у мережу
+  if (url.hostname.endsWith(".supabase.co")) return;
 
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      const fetchPromise = fetch(event.request)
-        .then((networkResponse) => {
-          if (
-            networkResponse &&
-            networkResponse.status === 200 &&
-            networkResponse.type === "basic"
-          ) {
-            const responseToCache = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(event.request, responseToCache);
-            });
-          }
-          return networkResponse;
-        })
-        .catch(() => {
-        });
+    (async () => {
+      const cachedResponse = await caches.match(request);
+      const networkPromise = fetch(request).then(async (response) => {
+        await cacheIfPossible(request, response, url);
+        return response;
+      });
 
-      return cachedResponse || fetchPromise;
-    })
+      if (cachedResponse) {
+        // Отдаём из кэша сразу, сеть обновляет кэш в фоне
+        event.waitUntil(networkPromise.catch(() => {}));
+        return cachedResponse;
+      }
+
+      try {
+        const response = await networkPromise;
+        return response || Response.error();
+      } catch (error) {
+        if (request.mode === "navigate") {
+          const fallback = await caches.match("./index.html");
+          if (fallback) return fallback;
+        }
+        return Response.error();
+      }
+    })(),
   );
 });

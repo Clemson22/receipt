@@ -1961,6 +1961,35 @@ input {
   border-left-color: var(--danger);
 }
 
+.update-banner {
+  position: fixed;
+  left: 50%;
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: calc(100vw - 1.5rem);
+  padding: 0.5rem 0.5rem 0.5rem 0.9rem;
+  border-radius: 1rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
+  font-size: 0.85rem;
+  font-weight: 600;
+  animation: toast-in 0.2s ease-out;
+}
+
+.update-banner .btn-sm {
+  min-height: 38px;
+  border-radius: 0.7rem;
+}
+
+body:has(.mobile-bar) .update-banner {
+  bottom: calc(88px + env(safe-area-inset-bottom));
+}
+
 .toast-info {
   border-left-color: #0ea5e9;
 }

@@ -1,4 +1,4 @@
-const CACHE_NAME = "receipt-app-v31"; // збільшуйте версію при змінах
+const CACHE_NAME = "receipt-app-v32"; // збільшуйте версію при змінах
 
 const APP_SHELL = [
   "./",
@@ -45,6 +45,12 @@ self.addEventListener("install", (event) => {
       await self.skipWaiting();
     })(),
   );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener("activate", (event) => {

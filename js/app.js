@@ -118,9 +118,62 @@ export class App {
     });
   }
 
+  setupPwaUpdates() {
+    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) {
+      return;
+    }
+    const sw = navigator.serviceWorker;
+    const hadController = Boolean(sw.controller);
+    let reloadRequested = false;
+    let bannerShown = false;
+    this.swRegistration = null;
+
+    const showBanner = () => {
+      if (bannerShown || document.querySelector(".update-banner")) return;
+      bannerShown = true;
+      const banner = makeEl("div", "update-banner");
+      banner.setAttribute("role", "status");
+      banner.append(makeEl("span", "", "Доступне оновлення застосунку"));
+      const reloadBtn = makeEl("button", "btn btn-primary btn-sm", "Перезапустити");
+      reloadBtn.type = "button";
+      reloadBtn.addEventListener("click", () => {
+        reloadRequested = true;
+        if (this.swRegistration?.waiting) {
+          reloadRequested = true;
+          this.swRegistration.waiting.postMessage({ type: "SKIP_WAITING" });
+          setTimeout(() => window.location.reload(), 800);
+        } else {
+          window.location.reload();
+        }
+      });
+      const closeBtn = iconButton("icon-btn", icons.close);
+      closeBtn.title = "Закрити";
+      closeBtn.setAttribute("aria-label", "Закрити");
+      closeBtn.addEventListener("click", () => banner.remove());
+      banner.append(reloadBtn, closeBtn);
+      document.body.append(banner);
+    };
+
+    sw.addEventListener("controllerchange", () => {
+      if (reloadRequested) {
+        window.location.reload();
+        return;
+      }
+      if (hadController) showBanner();
+    });
+
+    sw.getRegistration?.()
+      .then((registration) => {
+        this.swRegistration = registration;
+        if (registration?.waiting) showBanner();
+      })
+      .catch(() => {});
+  }
+
   async init() {
     this.captureAuthError();
     this.setupNetworkEvents();
+    this.setupPwaUpdates();
     renderSplashView(this.dom, "Завантаження…");
     if (!this.store.configured) {
       renderAuthView(this.dom, this);

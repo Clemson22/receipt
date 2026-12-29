@@ -1,4 +1,4 @@
-const CACHE_NAME = "receipt-app-v34"; // збільшуйте версію при змінах
+const CACHE_NAME = "receipt-app-v35"; // збільшуйте версію при змінах
 
 const APP_SHELL = [
   "./",
